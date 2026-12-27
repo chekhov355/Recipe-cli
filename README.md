@@ -119,7 +119,7 @@ python main.py -i data/input.txt -o data/output.txt --mode process
 [YYYY-MM-DD HH:MM:SS] [LEVEL] сообщение
 ```
 
-Уровни: `INFO`, `WARNING`, `ERROR`. Логируются запуск с версией, аргументы, загрузка данных, применённые операции, сохранение и завершение.
+Уровни: `INFO`, `WARNING`, `ERROR`, `DEBUG`. Логируются запуск с версией, аргументы, загрузка данных, применённые операции, сохранение и завершение. Флаг "-v" включает DEBUG в консоли; в файл data/app.log всегда пишется DEBUG (режим append)
 
 ## Тесты
 
@@ -136,6 +136,58 @@ $env:PYTHONPATH="src"; python -m unittest discover -s tests -t . -v
 ## Лицензия
 
 MIT — см. файл `LICENSE`.
+
+# Отчёт об отладке
+
+Скрипт: `debugging/buggy_recipe.py` → исправлен в `debugging/fixed_recipe.py`.
+
+| № | Строка кода | Как проявлялся | Как нашёл (отладчик) | Как исправил |
+|---|-------------|----------------|----------------------|--------------|
+| 1 | `create_slicer` → `return [f"_sliced_{thickness}mm_{ing}" for ing in ingredients]` | Тест 1: результат `'_sliced_2.0mm_морковь'` вместо `'морковь_sliced_2.0mm'` | Breakpoint на строке `return`, Step Over → Variables: `ingredients=['морковь']`, `thickness=2.0`, `result=['_sliced_2.0mm_морковь']` | Поменял шаблон f-строки: `f"{ing}_sliced_{thickness}mm"` |
+| 2 | `create_marinator` → `for i, ing in enumerate(ingredients): if i == 0:` | Тест 2: маринуется 1 ингредиент из 4 (`marinated_count=1`) | Breakpoint в цикле `for i, ing`, Step Over → Variables: `i=0` → добавлен, `i=1` → пропущен; `result` содержит только первый маринованный | Убрал условие `if i == 0`, мариную все: `[f"{ing}_in_{sauce}" for ing in ingredients]` |
+| 3 | `create_heater` → `return [f"{ing}_heated_{temperature}F" for ing in ingredients]` | Тест 3: `'курица_heated_180F'` вместо `'курица_heated_180C'` | Breakpoint на `return`, Step Over → Variables: `temperature=180`, `result=['курица_heated_180F']` | `F` → `C`: `f"{ing}_heated_{temperature}C"` |
+| 4 | `create_pipeline` → `for op in operations[::2]:` | Тест 4: применяются 2 операции из 4, результат без `_in_соевый_heated_180C` | Breakpoint на `for`, Step Over → Variables: `operations` — 4 элемента, но цикл делает 2 итерации (срез `[::2]`) | Убрал срез: `for op in operations:` |
+| 5 | `Recipe.__init__` → `def __init__(self, ingredients, history: List[str] = []):` и `self._ingredients = ingredients` | Тест 5: `recipe2.history()` не пуст; `Recipe(INGREDIENTS)` мутирует общий список | Breakpoint в `__init__`, Step Over → Variables: `history` один и тот же объект у всех экземпляров; `self._ingredients is ingredients` (та же ссылка) | `history: List[str] | None = None`; `self._ingredients = list(ingredients)`; `self._history = history if history is not None else []` |
+| 6 | `Recipe.__str__` → `preview = self._ingredients` | Тест 6: в `str(recipe)` выводятся все 4 ингредиента, а не первые 3 | Breakpoint в `__str__`, Step Over → Variables: `preview` содержит 4 элемента | `preview = self._ingredients[:3]` |
+| 7 | `CookingPipeline.process` → `return len(current)` | Тест 7: результат — `int` (`4`), а не `list` ингредиентов | Breakpoint на `return`, Step Over → Variables: `current` — список, но возвращается `len(current)` | `return current` |
+
+# Отчёт о профилировании
+
+## cProfile — топ-5 функций по cumulative time
+
+| № | Функция | ncalls | tottime | cumtime | Доля cumtime, % | Смысл функции |
+|---|---------|--------|---------|---------|-----------------|---------------|
+| 1 | `pipeline/processor.py:13(process)` | 1000 | 0.008 | 0.025 | ~62% | Метод конвейера: последовательно применяет все операции к списку ингредиентов (вызывает slicer → marinator → heater) |
+| 2 | `factories/transformers.py:6(slicer)` | 1000 | 0.006 | 0.006 | ~15% | Замыкание `create_slicer`: формирует строки `{ing}_sliced_{thickness}mm` для каждого ингредиента |
+| 3 | `logging/__init__.py:1498(debug)` | 3000 | 0.003 | 0.004 | ~10% | Метод логгера `logger.debug`: пишет отладочное сообщение о шаге конвейера (вызывается 3 раза на прогон — по разу на операцию) |
+| 4 | `factories/transformers.py:16(heater)` | 1000 | 0.003 | 0.003 | ~7.5% | Замыкание `create_heater`: формирует строки `{ing}_heated_{temperature}C` |
+| 5 | `factories/transformers.py:11(marinator)` | 1000 | 0.002 | 0.002 | ~5% | Замыкание `create_marinator`: формирует строки `{ing}_in_{sauce}` |
+
+## timeit — 1000 вызовов
+
+| Операция | Время, с |
+|----------|----------|
+| slicer | 0.0044   |
+| marinator | 0.0016   |
+| heater | 0.0031   |
+| pipeline | 0.0121   |
+
+## Рекомендации по оптимизации
+
+- Например: `CookingPipeline.process` делает несколько проходов по списку (по одному на операцию). Для больших данных можно объединить операции в один проход или использовать list comprehension там, где это возможно.
+- Ещё вариант: кэшировать результаты повторяющихся операций, если входные данные не меняются.
+
+slicer x1000: 0.004385599982924759
+marinator x1000: 0.0016275999951176345
+heater x1000: 0.0030875999946147203
+pipeline x1000: 0.012088899966329336
+
+## Отладка
+
+Багнутый скрипт: `debugging/buggy_recipe.py`.
+Исправленный: `debugging/fixed_recipe.py`.
+
+Запуск в PyCharm: открыть файл → поставить breakpoint (клик слева от строки) → Debug (Shift+F9) → Step Over (F8) / Step Into (F7), смотреть Variables.
 
 ## Репозиторий
 
