@@ -11,7 +11,8 @@ def test_log_calls_returns_result(caplog):
         return x * 2
 
     assert f(3) == 6
-    assert "LOG" in caplog.text
+    assert "Вызов 'f'" in caplog.text
+    assert "Результат 'f': 6" in caplog.text
 
 def test_count_calls_increments():
     @count_calls
