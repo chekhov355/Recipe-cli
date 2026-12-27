@@ -20,7 +20,6 @@ DEFAULT_OUTPUT = Path("data/output.txt")
 LOG_FILE = Path("data/app.log")
 
 
-# ---------- Логирование ----------
 def write_log(level: str, message: str) -> None:
     """Пишет строку в журнал data/app.log с временной меткой."""
     try:
@@ -29,10 +28,9 @@ def write_log(level: str, message: str) -> None:
         with LOG_FILE.open("a", encoding="utf-8") as f:
             f.write(f"[{timestamp}] [{level}] {message}\n")
     except OSError:
-        pass  # если лог не пишется — не валим программу
+        pass
 
 
-# ---------- Файловый ввод-вывод ----------
 def load_data(path: Path) -> Optional[List[str]]:
     """Читает входной файл (по строке). Возвращает None при ошибке."""
     if not path.exists():
@@ -65,7 +63,6 @@ def load_data(path: Path) -> Optional[List[str]]:
 
 
 def save_data(data: List[str], path: Path) -> bool:
-    """Пишет данные в файл. Возвращает True при успехе."""
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
     except PermissionError:
@@ -88,7 +85,6 @@ def save_data(data: List[str], path: Path) -> bool:
     return True
 
 
-# ---------- Режимы ----------
 def mode_process(data: List[str], args: argparse.Namespace) -> List[str]:
     """Собирает конвейер из фабрик по аргументам и применяет его."""
     operations = []
@@ -153,7 +149,6 @@ def mode_stats(data: List[str], args: argparse.Namespace) -> List[str]:
     return data
 
 
-# ---------- argparse ----------
 def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="recipe-cli",
@@ -177,7 +172,6 @@ def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
         help="Подробный вывод шагов обработки"
     )
 
-    # Специфичные аргументы (из фабрик ЛР 8)
     parser.add_argument(
         "--thickness", type=float, default=None,
         help="Толщина нарезки в мм (создаёт операцию create_slicer)"
