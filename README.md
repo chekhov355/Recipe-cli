@@ -5,7 +5,7 @@
 ![Tests](https://img.shields.io/badge/tests-14%20passed-brightgreen)
 
 CLI-утилита для обработки списка ингредиентов (рецептов): нарезка, маринование, нагрев.
-Лабораторная работа № 10 — рефакторинг ЛР 8 (вариант Closure_3) в модульный пакет + консольный интерфейс.
+Лабораторные работы № 10–11 (вариант Closure_3): модульный пакет, CLI, логирование, отладка, профилирование, тестирование.
 
 ## Предметная область и формат
 
@@ -22,9 +22,15 @@ Recipe_cli/
 │   └── input.txt
 ├── examples/
 │   └── demo_usage.sh
+├── debugging/
+│   ├── buggy_recipe.py
+│   ├── fixed_recipe.py
+│   ├── profile_run.py
+│   └── timeit_run.py
 ├── src/
 │   └── recipecli/
 │       ├── __init__.py
+│       ├── logger.py
 │       ├── analyzers/
 │       │   ├── __init__.py
 │       │   └── analyzer.py
@@ -42,7 +48,7 @@ Recipe_cli/
 │   ├── test_analyzers.py
 │   ├── test_decorators.py
 │   ├── test_factories.py
-│   └── test_pipeline.py
+│   ├── test_pipeline.py
 ├── .gitignore
 ├── LICENSE
 ├── README.md
@@ -121,25 +127,21 @@ python main.py -i data/input.txt -o data/output.txt --mode process
 
 Уровни: `INFO`, `WARNING`, `ERROR`, `DEBUG`. Логируются запуск с версией, аргументы, загрузка данных, применённые операции, сохранение и завершение. Флаг "-v" включает DEBUG в консоли; в файл data/app.log всегда пишется DEBUG (режим append)
 
-## Тесты
+## Тестирование
+
+Запуск тестов через `unittest`:
 
 ```bash
-# Linux/macOS
 PYTHONPATH=src python -m unittest discover tests -v
-
-# PowerShell
-$env:PYTHONPATH="src"; python -m unittest discover -s tests -t . -v
 ```
 
-Покрытие: фабрики (5 тестов), декораторы (3), анализатор (3), конвейер (3) — всего 14 тестов.
+Покрытие: фабрики (5 тестов), декораторы (3), анализатор (3), конвейер (3) — всего **14 тестов**.
 
-## Лицензия
-
-MIT — см. файл `LICENSE`.
-
-# Отчёт об отладке
+## Отчёт об отладке
 
 Скрипт: `debugging/buggy_recipe.py` → исправлен в `debugging/fixed_recipe.py`.
+
+Запуск в PyCharm: открыть файл → поставить breakpoint (клик слева от строки) → Debug (Shift+F9) → Step Over (F8) / Step Into (F7), смотреть Variables.
 
 | № | Строка кода | Как проявлялся | Как нашёл (отладчик) | Как исправил |
 |---|-------------|----------------|----------------------|--------------|
@@ -151,7 +153,7 @@ MIT — см. файл `LICENSE`.
 | 6 | `Recipe.__str__` → `preview = self._ingredients` | Тест 6: в `str(recipe)` выводятся все 4 ингредиента, а не первые 3 | Breakpoint в `__str__`, Step Over → Variables: `preview` содержит 4 элемента | `preview = self._ingredients[:3]` |
 | 7 | `CookingPipeline.process` → `return len(current)` | Тест 7: результат — `int` (`4`), а не `list` ингредиентов | Breakpoint на `return`, Step Over → Variables: `current` — список, но возвращается `len(current)` | `return current` |
 
-# Отчёт о профилировании
+## Отчёт о профилировании
 
 ## cProfile — топ-5 функций по cumulative time
 
@@ -177,17 +179,9 @@ MIT — см. файл `LICENSE`.
 - Например: `CookingPipeline.process` делает несколько проходов по списку (по одному на операцию). Для больших данных можно объединить операции в один проход или использовать list comprehension там, где это возможно.
 - Ещё вариант: кэшировать результаты повторяющихся операций, если входные данные не меняются.
 
-slicer x1000: 0.004385599982924759
-marinator x1000: 0.0016275999951176345
-heater x1000: 0.0030875999946147203
-pipeline x1000: 0.012088899966329336
+## Лицензия
 
-## Отладка
-
-Багнутый скрипт: `debugging/buggy_recipe.py`.
-Исправленный: `debugging/fixed_recipe.py`.
-
-Запуск в PyCharm: открыть файл → поставить breakpoint (клик слева от строки) → Debug (Shift+F9) → Step Over (F8) / Step Into (F7), смотреть Variables.
+MIT — см. файл `LICENSE`.
 
 ## Репозиторий
 
