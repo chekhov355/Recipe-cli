@@ -2,7 +2,7 @@
 
 ![Python](https://img.shields.io/badge/python-3.9%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
-![Tests](https://img.shields.io/badge/tests-14%20passed-brightgreen)
+![Tests](https://img.shields.io/badge/tests-27%20passed-brightgreen)
 
 CLI-утилита для обработки списка ингредиентов (рецептов): нарезка, маринование, нагрев.
 Лабораторная работа № 10 — рефакторинг ЛР 8 (вариант Closure_3) в модульный пакет + консольный интерфейс.
