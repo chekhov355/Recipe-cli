@@ -139,4 +139,8 @@ MIT — см. файл `LICENSE`.
 
 ## Репозиторий
 
+<<<<<<< HEAD
 https://github.com/chekhov355/Recipe-cli
+=======
+https://github.com/chekhov355/Recipe-cli
+>>>>>>> c26cd6a... abc
