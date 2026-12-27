@@ -1,5 +1,8 @@
 """Класс-анализатор: рецепт с историей применённых операций."""
 
+from ..logger import get_logger
+logger = get_logger("recipecli.analyzers")
+
 class Recipe:
     def __init__(self, ingredients: list[str]) -> None:
         self._ingredients = list(ingredients)

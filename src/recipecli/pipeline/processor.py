@@ -1,5 +1,8 @@
 """Класс-конвейер: последовательное применение операций к ингредиентам."""
 
+from ..logger import get_logger
+logger = get_logger("recipecli.pipeline")
+
 from typing import Callable, Iterator
 Operation = Callable[[list[str]], list[str]]
 
@@ -11,8 +14,7 @@ class CookingPipeline:
         current = list(ingredients)
         for operation in self._operations:
             current = operation(current)
-            if verbose:
-                print(f"  [{operation.__name__}] -> {current}")
+            logger.debug("[%s] -> %d ингредиентов", operation.__name__, len(current))
         return current
 
     def __len__(self) -> int:

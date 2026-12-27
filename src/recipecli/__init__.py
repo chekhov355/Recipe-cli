@@ -10,6 +10,7 @@ from .factories import (
     create_pipeline,
 )
 from .decorators import log_calls, count_calls, retry
+from .logger import setup_logging, get_logger
 
 __all__ = [
     "Recipe",
@@ -21,5 +22,7 @@ __all__ = [
     "log_calls",
     "count_calls",
     "retry",
+    "setup_logging",
+    "get_logger"
     "__version__",
 ]
