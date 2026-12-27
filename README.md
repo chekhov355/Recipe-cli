@@ -189,6 +189,54 @@ pipeline x1000: 0.012088899966329336
 
 Запуск в PyCharm: открыть файл → поставить breakpoint (клик слева от строки) → Debug (Shift+F9) → Step Over (F8) / Step Into (F7), смотреть Variables.
 
+## Тестирование
+
+```bash
+$env:PYTHONPATH="src"     # PowerShell
+pytest tests/ -v
+```
+
+Ожидаемый результат: **27 passed**.
+
+## Покрытие кода
+
+```bash
+coverage run -m pytest tests/ -v
+coverage report
+```
+
+### Отчёт `coverage report`
+
+| Name | Stmts | Miss | Cover |
+|------|-------|------|-------|
+| `src\recipecli\__init__.py` | 7 | 0 | 100% |
+| `src\recipecli\analyzers\__init__.py` | 2 | 0 | 100% |
+| `src\recipecli\analyzers\analyzer.py` | 19 | 0 | 100% |
+| `src\recipecli\decorators\__init__.py` | 2 | 0 | 100% |
+| `src\recipecli\decorators\tools.py` | 34 | 0 | 100% |
+| `src\recipecli\factories\__init__.py` | 2 | 0 | 100% |
+| `src\recipecli\factories\transformers.py` | 21 | 0 | 100% |
+| `src\recipecli\logger.py` | 22 | 16 | 27% |
+| `src\recipecli\pipeline\__init__.py` | 2 | 0 | 100% |
+| `src\recipecli\pipeline\processor.py` | 17 | 0 | 100% |
+| `tests\__init__.py` | 0 | 0 | 100% |
+| `tests\test_analyzers.py` | 21 | 0 | 100% |
+| `tests\test_decorators.py` | 51 | 1 | 98% |
+| `tests\test_edge_cases.py` | 25 | 0 | 100% |
+| `tests\test_factories.py` | 27 | 0 | 100% |
+| `tests\test_pipeline.py` | 14 | 0 | 100% |
+| **TOTAL** | **266** | **17** | **94%** |
+
+## Анализ
+
+- Общее покрытие — **94%**, порог 70% перекрыт.
+- Наименьшее покрытие у `src/recipecli/logger.py` — **27%** (16 непокрытых строк). Причина: тесты не вызывают `setup_logging()` напрямую (он используется только в `main.py`), поэтому ветки с `FileHandler`, `StreamHandler`, уровнями DEBUG/INFO и форматированием остаются непокрытыми.
+- Остальные модули (`factories`, `decorators`, `analyzers`, `pipeline`) покрыты на 100%.
+
+## Рекомендации
+
+- Добавить тесты для `logger.setup_logging()` (проверка, что создаётся файл, что уровень DEBUG/INFO переключается, что логгер имеет оба handler'а) — это поднимет покрытие `logger.py` до ~90%+ и закроет бонус Б2 (тесты для логирования из ЛР 11).
+
 ## Репозиторий
 
 https://github.com/chekhov355/Recipe-cli
