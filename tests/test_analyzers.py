@@ -1,21 +1,26 @@
-import unittest
+import pytest
 from recipecli.analyzers import Recipe
 from recipecli.factories import create_slicer, create_heater
 
+@pytest.fixture
+def recipe():
+    return Recipe(["помидор", "сыр", "огурец", "хлеб"])
 
-class TestRecipe(unittest.TestCase):
-    def test_len_and_str(self):
-        r = Recipe(["a", "b", "c", "d"])
-        self.assertEqual(len(r), 4)
-        self.assertIn("a", str(r))
+def test_len_returns_count(recipe):
+    assert len(recipe) == 4
 
-    def test_history(self):
-        r = Recipe(["x"])
-        r(create_slicer(1.0))
-        r(create_heater(100))
-        self.assertEqual(len(r.history()), 2)
+def test_call_applies_operation_and_updates_history(recipe):
+    recipe(create_slicer(2.0))
+    assert recipe.history() == ["slicer"]
+    assert recipe.ingredients[0] == "помидор_sliced_2.0mm"
 
-    def test_ingredients_property(self):
-        r = Recipe(["x"])
-        r(create_slicer(1.0))
-        self.assertEqual(r.ingredients, ["x_sliced_1.0mm"])
+def test_str_returns_readable_preview(recipe):
+    text = str(recipe)
+    assert "Recipe" in text
+    assert "помидор" in text
+    assert "4 ингредиентов" in text
+
+def test_history_accumulates(recipe):
+    recipe(create_slicer(2.0))
+    recipe(create_heater(180))
+    assert recipe.history() == ["slicer", "heater"]
