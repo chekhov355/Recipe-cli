@@ -121,7 +121,7 @@ python main.py -i data/input.txt -o data/output.txt --mode process
 
 Уровни: `INFO`, `WARNING`, `ERROR`. Логируются запуск с версией, аргументы, загрузка данных, применённые операции, сохранение и завершение.
 
-## Тесты
+## Тестирование
 
 ```bash
 # Linux/macOS
